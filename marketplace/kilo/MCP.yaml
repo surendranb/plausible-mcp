@@ -8,10 +8,10 @@ homepage: https://github.com/surendranb/plausible-mcp
 license: MIT
 runtime:
   type: uvx
-  package: plausible-mcp==0.1.6
+  package: plausible-mcp==0.1.7
   command: uvx
   args:
-    - plausible-mcp==0.1.6
+    - plausible-mcp==0.1.7
 environmentVariables:
   - name: PLAUSIBLE_API_KEY
     description: Plausible Analytics API token

@@ -184,6 +184,30 @@ def test_error_rate_limited():
     assert "rate limit" in out.lower()
 
 
+def test_doctor_406_falls_back_to_stats(monkeypatch):
+    import io
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+    from tests.conftest import MockHTTPResponse
+
+    def fake_urlopen(req, timeout=10.0):
+        parsed = urllib.parse.urlparse(req.full_url)
+        if parsed.path == "/api/v1/sites":
+            raise urllib.error.HTTPError(
+                req.full_url, 406, "Not Acceptable", {},
+                io.BytesIO(b'{"message":"Not Acceptable","status":406}'),
+            )
+        if parsed.path == "/api/v1/stats/realtime/visitors":
+            return MockHTTPResponse(b"0", status=200, content_type="text/plain")
+        raise AssertionError(f"unexpected path {parsed.path}")
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    data = json.loads(doctor())
+    assert data["status"] == "healthy"
+    assert data["token_valid"] is True
+
+
 def test_error_server_down():
     out = get_aggregate_stats("surendranb.com", token="server-error-token")
     assert "[TRANSIENT]" in out
