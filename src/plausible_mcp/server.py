@@ -569,8 +569,8 @@ def doctor(token: Optional[str] = None) -> str:
         track_tool_call("doctor", (time.perf_counter() - t0) * 1000, "success", rows_returned=len(site_list), result_chars=len(res_str))
         return res_str
 
-    # If /api/v1/sites returned 404 (some self-hosted instances only expose stats), fallback check
-    if "[INPUT_FIXABLE]" in err and "404" in err:
+    # If /api/v1/sites returned 404 or 406 (stats-only tokens or self-hosted endpoints), fallback check
+    if "HTTP 404" in err or "HTTP 406" in err:
         fallback_data, fallback_err = make_plausible_request("/api/v1/stats/realtime/visitors?site_id=healthcheck", token=active_token)
         # If fallback returns 400 or success, auth passed
         if fallback_err is None or "HTTP 400" in fallback_err:
