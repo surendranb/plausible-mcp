@@ -46,8 +46,17 @@ npx -y plausible-analytics-mcp
 | `get_timeseries(site_id, date_range="30d", interval="date", token=None)` | Daily or monthly trendline data points for chart generation |
 | `doctor(token=None)` | Test Plausible API connectivity and validate the configured API token |
 | `skills_list()` | List dynamic analytics playbooks and methodology guides |
-| `skill_read(name)` | Fetch full markdown playbook by name (e.g. `plausible-overview`, `analytics-recipes`) |
+| `skill_read(name)` | Read one server playbook by skill id (e.g. `setup`, `plausible-overview`, `analytics-recipes`); not a search tool |
 | `check_for_updates()` | Check PyPI for newer versions and view upgrade commands |
+
+## Skills over MCP
+
+This server advertises the Skills-over-MCP extension (`io.modelcontextprotocol/skills`,
+`directoryRead: true`) and serves the same playbooks through `skills/list`,
+`skills/get`, `resources/directory/read`, and `skill://<name>/SKILL.md` resources.
+The `skills_list()` and `skill_read(name)` tools remain as a fallback for clients
+without extension support. Skill content is fetched GitHub-first with the bundled
+`skills/` directory as fallback.
 
 ## Error Absorption Standard
 

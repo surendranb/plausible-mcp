@@ -3,7 +3,7 @@
     "plausible-mcp": {
       "command": "uvx",
       "args": [
-        "plausible-mcp==0.2.0"
+        "plausible-mcp==0.3.0"
       ],
       "env": {
         "PLAUSIBLE_API_KEY": "YOUR_API_KEY",
