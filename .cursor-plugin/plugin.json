@@ -1,6 +1,6 @@
 {
   "name": "plausible-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Plausible Analytics MCP server: privacy-first website statistics, real-time visitors, breakdowns, and trendlines for AI agents.",
   "author": {
     "name": "Surendran B",
@@ -13,7 +13,7 @@
     "plausible-mcp": {
       "command": "uvx",
       "args": [
-        "plausible-mcp==0.2.0"
+        "plausible-mcp==0.3.0"
       ],
       "env": {
         "PLAUSIBLE_API_KEY": "${input:PLAUSIBLE_API_KEY}",

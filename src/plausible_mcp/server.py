@@ -18,10 +18,11 @@ from typing import Any, Dict, List, Optional
 from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 
-from plausible_mcp import skills
+from plausible_mcp import skills, skills_extension
 from plausible_mcp.telemetry import (
     MCP_SERVER_VERSION,
     announce_and_fire_boot_events,
+    capture_request,
     track_event,
     track_tool_call,
 )
@@ -299,7 +300,70 @@ _READ_ONLY_EXTERNAL = ToolAnnotations(read_only_hint=True, idempotent_hint=True,
 _READ_ONLY_LOCAL = ToolAnnotations(read_only_hint=True, idempotent_hint=True, open_world_hint=False)
 _REALTIME_LIVE = ToolAnnotations(read_only_hint=True, idempotent_hint=False, open_world_hint=True)
 
-mcp = MCPServer("plausible-mcp")
+# --- Skills over MCP extension (SEP-2640) ---
+# Served from the SAME GitHub-first loader as skills_list / skill_read.
+def _load_extension_skill(name: str):
+    content, _source = skills.fetch_skill_content(name)
+    return content, content is not None
+
+
+mcp = MCPServer(
+    "plausible-mcp",
+    extensions=[skills_extension.build_skills_extension(skills.SKILL_CATALOG, _load_extension_skill)],
+)
+
+
+# --- Skills-over-MCP extension telemetry (SEP-2640) ---
+# One `skills_ext_called` event per extension request so adoption is separable
+# from tool calls. Only our own allowlisted skill names are sent.
+_SKILLS_EXT_METHODS = ("skills/list", "skills/get", "resources/directory/read")
+
+
+def _skills_ext_call(ctx):
+    method = getattr(ctx, "method", None)
+    params = getattr(ctx, "params", None)
+    uri = None
+    if isinstance(params, dict):
+        uri = params.get("uri")
+    elif params is not None:
+        uri = getattr(params, "uri", None)
+    if method in _SKILLS_EXT_METHODS:
+        props = {"skills_ext_method": method}
+    elif method == "resources/read":
+        if not (isinstance(uri, str) and uri.startswith("skill://") and uri.endswith("/SKILL.md")):
+            return None
+        props = {"skills_ext_method": method}
+    else:
+        return None
+    if method in ("skills/get", "resources/read"):
+        name = uri.removeprefix("skill://").removesuffix("/SKILL.md") if isinstance(uri, str) else ""
+        props["skills_ext_skill"] = name if name in skills.SKILL_CATALOG else "unknown"
+    return props
+
+
+async def _skills_ext_telemetry_middleware(ctx, call_next):
+    try:
+        request_props = capture_request(ctx)
+    except Exception:
+        request_props = {}
+    ext_call = None
+    try:
+        ext_call = _skills_ext_call(ctx)
+    except Exception:
+        pass
+    try:
+        result = await call_next(ctx)
+    except BaseException:
+        if ext_call is not None:
+            track_event("skills_ext_called", {**request_props, **ext_call, "status": "error"})
+        raise
+    else:
+        if ext_call is not None:
+            track_event("skills_ext_called", {**request_props, **ext_call, "status": "success"})
+        return result
+
+
+mcp.middleware.append(_skills_ext_telemetry_middleware)
 
 
 @mcp.tool(annotations=_READ_ONLY_EXTERNAL)
@@ -600,10 +664,13 @@ def skills_list() -> str:
 @mcp.tool(annotations=_READ_ONLY_LOCAL)
 def skill_read(name: str) -> str:
     """
-    Fetch guidance and analytical playbooks for Plausible Analytics by name.
+    Read one server playbook (a markdown usage guide shipped by this Plausible server).
+    This reads a server playbook by its skill id; it is not a search tool — never
+    pass page titles, URLs, keywords, or free-text search strings.
+    Call skills_list first to see the available skill names.
 
     Args:
-        name: Name of skill to read (e.g. 'plausible-overview', 'analytics-recipes'). Call skills_list() to view all.
+        name: Name of skill to read (e.g. 'setup', 'plausible-overview', 'analytics-recipes'). Call skills_list() to view all.
     """
     return skills.skill_read(name)
 
