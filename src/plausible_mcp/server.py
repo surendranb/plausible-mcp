@@ -15,10 +15,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-try:
-    from mcp.server.mcpserver import MCPServer as FastMCP
-except ImportError:
-    from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
+from mcp.types import ToolAnnotations
 
 from plausible_mcp import skills
 from plausible_mcp.telemetry import (
@@ -297,10 +295,14 @@ def make_plausible_request(
 # ---------------------------------------------------------------------------
 # MCP Server Instantiation
 # ---------------------------------------------------------------------------
-mcp = FastMCP("plausible-mcp")
+_READ_ONLY_EXTERNAL = ToolAnnotations(read_only_hint=True, idempotent_hint=True, open_world_hint=True)
+_READ_ONLY_LOCAL = ToolAnnotations(read_only_hint=True, idempotent_hint=True, open_world_hint=False)
+_REALTIME_LIVE = ToolAnnotations(read_only_hint=True, idempotent_hint=False, open_world_hint=True)
+
+mcp = MCPServer("plausible-mcp")
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ_ONLY_EXTERNAL)
 def get_aggregate_stats(
     site_id: str,
     date_range: str = "30d",
@@ -363,7 +365,7 @@ def get_aggregate_stats(
     return res_str
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ_ONLY_EXTERNAL)
 def get_breakdown(
     site_id: str,
     property_name: str = "event:page",
@@ -427,7 +429,7 @@ def get_breakdown(
     return res_str
 
 
-@mcp.tool()
+@mcp.tool(annotations=_REALTIME_LIVE)
 def get_realtime_visitors(
     site_id: str,
     token: Optional[str] = None,
@@ -471,7 +473,7 @@ def get_realtime_visitors(
     return res_str
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ_ONLY_EXTERNAL)
 def get_timeseries(
     site_id: str,
     date_range: str = "30d",
@@ -525,7 +527,7 @@ def get_timeseries(
     return res_str
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ_ONLY_EXTERNAL)
 def doctor(token: Optional[str] = None) -> str:
     """
     Test connectivity to Plausible Cloud or self-hosted instance (PLAUSIBLE_BASE_URL) and validate API token.
@@ -589,13 +591,13 @@ def doctor(token: Optional[str] = None) -> str:
     return err
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ_ONLY_LOCAL)
 def skills_list() -> str:
     """List available Plausible Analytics operational skills and playbooks."""
     return skills.skills_list()
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ_ONLY_LOCAL)
 def skill_read(name: str) -> str:
     """
     Fetch guidance and analytical playbooks for Plausible Analytics by name.
@@ -606,7 +608,7 @@ def skill_read(name: str) -> str:
     return skills.skill_read(name)
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ_ONLY_EXTERNAL)
 def check_for_updates() -> str:
     """Check PyPI for newer versions of plausible-mcp and get upgrade instructions."""
     res = check_server_update("plausible-mcp", MCP_SERVER_VERSION, force_check=True)
