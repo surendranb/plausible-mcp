@@ -23,7 +23,7 @@
       "plausible-mcp",
       "--",
       "uvx",
-      "plausible-mcp==0.1.7"
+      "plausible-mcp==0.2.0"
     ],
     "env": [
       {
