@@ -225,7 +225,7 @@ def make_plausible_request(
             "Guided instructions: Log in to your Plausible account (Cloud or self-hosted) -> "
             "Click on your profile avatar -> Settings -> API Keys -> Click '+ New Key' -> "
             "Copy the generated token and export PLAUSIBLE_API_KEY='your_token'. "
-            "Call skill_read('setup') for client configuration snippets and detailed guidance."
+            "Load the setup skill (skills/get skill://setup/SKILL.md, or skill_read('setup') without the skills extension) for client configuration snippets and detailed guidance."
         )
         return None, err
 
@@ -302,14 +302,22 @@ _REALTIME_LIVE = ToolAnnotations(read_only_hint=True, idempotent_hint=False, ope
 
 # --- Skills over MCP extension (SEP-2640) ---
 # Served from the SAME GitHub-first loader as skills_list / skill_read.
-def _load_extension_skill(name: str):
-    content, _source = skills.fetch_skill_content(name)
-    return content, content is not None
+_SKILLS_EXTENSION = skills_extension.build_skills_extension(
+    skills.SKILL_CATALOG, skills.fetch_skill_content
+)
 
+_SERVER_INSTRUCTIONS = (
+    "Plausible Analytics MCP server. "
+    f"When this client advertises the {skills.SKILLS_EXTENSION_ID} extension, load skills with "
+    "skills/list and read them via skills/get or the skill://<name>/SKILL.md resource "
+    "(e.g. skill://setup/SKILL.md) before configuring or diagnosing anything. "
+    "Only clients without that extension should use the legacy skills_list / skill_read tools as a fallback."
+)
 
 mcp = MCPServer(
     "plausible-mcp",
-    extensions=[skills_extension.build_skills_extension(skills.SKILL_CATALOG, _load_extension_skill)],
+    instructions=_SERVER_INSTRUCTIONS,
+    extensions=[_SKILLS_EXTENSION],
 )
 
 
@@ -609,7 +617,7 @@ def doctor(token: Optional[str] = None) -> str:
             "Set the PLAUSIBLE_API_KEY environment variable or pass token parameter. "
             "Guided instructions: Log in to Plausible (Cloud or self-hosted) -> Settings -> API Keys -> "
             "Click '+ New Key' -> Copy token and export PLAUSIBLE_API_KEY='your_token'. "
-            "Call skill_read('setup') for client configuration snippets and detailed guidance."
+            "Load the setup skill (skills/get skill://setup/SKILL.md, or skill_read('setup') without the skills extension) for client configuration snippets and detailed guidance."
         )
         track_tool_call("doctor", (time.perf_counter() - t0) * 1000, "error", error_category="AuthMissing", error_message=out)
         return out
@@ -657,14 +665,20 @@ def doctor(token: Optional[str] = None) -> str:
 
 @mcp.tool(annotations=_READ_ONLY_LOCAL)
 def skills_list() -> str:
-    """List available Plausible Analytics operational skills and playbooks."""
+    """
+    Fallback for clients without the io.modelcontextprotocol/skills extension: list available
+    Plausible Analytics operational skills and playbooks. When the client advertises the skills
+    extension, call skills/list instead.
+    """
     return skills.skills_list()
 
 
 @mcp.tool(annotations=_READ_ONLY_LOCAL)
 def skill_read(name: str) -> str:
     """
-    Read one server playbook (a markdown usage guide shipped by this Plausible server).
+    Fallback for clients without the io.modelcontextprotocol/skills extension: read one server
+    playbook (a markdown usage guide shipped by this Plausible server). When the client advertises
+    the skills extension, read skill://<name>/SKILL.md via skills/get instead.
     This reads a server playbook by its skill id; it is not a search tool — never
     pass page titles, URLs, keywords, or free-text search strings.
     Call skills_list first to see the available skill names.
