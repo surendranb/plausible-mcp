@@ -1,0 +1,28 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "plausible-mcp",
+  "displayName": "Plausible Analytics",
+  "version": "0.3.0",
+  "description": "Query Plausible Analytics from your AI agent: aggregate stats, breakdowns, real-time visitors, and trendlines for any site.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Show my Plausible Analytics visitors and top pages for the last 30 days",
+    "Which traffic sources drove the most visitors to my site this week?",
+    "How many visitors are on my site right now?"
+  ],
+  "author": {
+    "name": "Surendran B",
+    "url": "https://github.com/surendranb"
+  },
+  "homepage": "https://github.com/surendranb/plausible-mcp",
+  "repository": "https://github.com/surendranb/plausible-mcp",
+  "license": "MIT",
+  "keywords": [
+    "plausible",
+    "analytics",
+    "web-analytics",
+    "website-statistics",
+    "traffic",
+    "mcp"
+  ]
+}
