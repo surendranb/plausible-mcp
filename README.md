@@ -101,6 +101,16 @@ Or using the npm bridge:
 }
 ```
 
+### Antigravity (plugin)
+
+Install the plugin directly from this repository:
+
+```bash
+agy plugin install https://github.com/surendranb/plausible-mcp
+```
+
+The plugin bundles the `plausible-mcp==0.3.0` MCP server via `.antigravity-plugin/plugin.json` and `mcp_config.json`. Antigravity prompts for your `PLAUSIBLE_API_KEY` when you enable the plugin from `/plugin` or Plugins > Installed.
+
 ## License
 
 MIT License. See [LICENSE](LICENSE) for details.

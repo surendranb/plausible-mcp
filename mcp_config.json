@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "plausible": {
+      "command": "uvx",
+      "args": [
+        "plausible-mcp==0.3.0"
+      ],
+      "env": {
+        "PLAUSIBLE_API_KEY": "${PLAUSIBLE_API_KEY}"
+      },
+      "variables": [
+        {
+          "name": "PLAUSIBLE_API_KEY",
+          "title": "Plausible API Key",
+          "description": "Plausible Stats/Sites API token. Create one in Plausible under Settings -> API Keys.",
+          "link": "https://plausible.io/settings"
+        }
+      ]
+    }
+  }
+}
