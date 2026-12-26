@@ -1,3 +1,8 @@
+---
+name: setup
+description: "Step-by-step Plausible Analytics setup: API key generation, site ID, and MCP client configuration for Cloud or self-hosted."
+---
+
 # Setting Up Plausible Analytics MCP Server
 
 This guide walks through generating and configuring an API key and site ID for the Plausible Analytics MCP Server (Cloud or Self-Hosted).

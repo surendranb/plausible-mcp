@@ -54,9 +54,13 @@ npx -y plausible-analytics-mcp
 This server advertises the Skills-over-MCP extension (`io.modelcontextprotocol/skills`,
 `directoryRead: true`) and serves the same playbooks through `skills/list`,
 `skills/get`, `resources/directory/read`, and `skill://<name>/SKILL.md` resources.
-The `skills_list()` and `skill_read(name)` tools remain as a fallback for clients
-without extension support. Skill content is fetched GitHub-first with the bundled
-`skills/` directory as fallback.
+Clients that advertise the extension should prefer it; the `skills_list()` and
+`skill_read(name)` tools remain as a fallback for clients without extension support.
+
+Skill content is served from one canonical layout (`skills/<name>/SKILL.md`), fetched
+GitHub-first from raw.githubusercontent.com with the bundled `skills/` directory as the
+offline fallback. The full catalog is fetched concurrently (8 workers) and cached for
+5 minutes, so repeated `skills/list` / `skills/get` calls are instant.
 
 ## Error Absorption Standard
 
